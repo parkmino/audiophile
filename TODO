@@ -99,7 +99,9 @@ TODO list
 10. alsa.conf
 
    pcm.hw{type hw card 0 device 0 subdevice 0}
+   ctl.hw{type hw card 0}
    timer_query.hw{type hw}timer.hw{type hw class 3 sclass 0 card 0 device 0 subdevice 0}
 
    pcm.hw{type hw card 0 device 0 subdevice 0}pcm{default hw}
+   ctl.hw{type hw card 0}ctl{default hw}
    timer_query.hw{type hw}timer.hw{type hw class 3 sclass 0 card 0 device 0 subdevice 0}timer_query{default hw}timer{default hw}
