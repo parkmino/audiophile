@@ -87,3 +87,8 @@ $#sudo ln -sf /dev/shm/alsa.conf /usr/share/alsa/alsa.conf
 
 $ sudo nano /etc/rc.local
 $ sudo reboot
+
+## confdir patch
+
+$ strings -a libasound.so.2 | grep "/usr/share/alsa"
+$ sed -i 's|/usr/share/alsa|/dev//shm//alsa|g' libasound.so.2
