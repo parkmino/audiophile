@@ -59,6 +59,7 @@ TODO list
 
    demuxer-max-bytes=80226804
    demuxer-max-bytes=80226819 # mpv 0.42
+   softvol=no
 
 7. Remove alsa library and folder
 
