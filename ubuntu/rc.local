@@ -27,7 +27,7 @@
 #echo 1394102 | tee /sys/kernel/debug/sched/latency_ns
 #sysctl -w kernel.sched_cfs_bandwidth_slice_us=1
 #sysctl -w kernel.sched_migration_cost_ns=4899037
- echo 4899059 | tee /sys/kernel/debug/sched/migration_cost_ns
+ echo 4899076 | tee /sys/kernel/debug/sched/migration_cost_ns
 #sysctl -w kernel.sched_nr_migrate=0
 #echo 25      | tee /sys/kernel/debug/sched/nr_migrate
 #sysctl -w kernel.sched_rr_timeslice_ms=32
@@ -36,30 +36,31 @@
  echo 0 | tee /sys/kernel/debug/sched/tunable_scaling
 #sysctl -w kernel.sched_time_avg_ms=6288
  sysctl -w kernel.printk="0 0 0 0"
-
  sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+ sysctl -w kernel.timer_migration=0
 
-#sysctl -w vm.dirty_background_ratio=0
-#sysctl -w vm.dirty_ratio=0
+#sysctl -w vm.dirty_background_ratio=10
+ sysctl -w vm.dirty_ratio=13
  sysctl -w vm.dirty_writeback_centisecs=0
- sysctl -w vm.max_map_count=672172
+ sysctl -w vm.max_map_count=672196
  sysctl -w vm.memory_failure_recovery=0
  sysctl -w vm.oom_dump_tasks=0
  sysctl -w vm.oom_kill_allocating_task=1
  sysctl -w vm.overcommit_memory=1
-#sysctl -w vm.page-cluster=0
- sysctl -w vm.panic_on_oom=2
+#sysctl -w vm.page-cluster=3
+#sysctl -w vm.panic_on_oom=0
  sysctl -w vm.stat_interval=0
  sysctl -w vm.swappiness=0
  sysctl -w vm.vfs_cache_pressure=0
 
+ sysctl -w net.core.netdev_max_backlog=3372
 #sysctl -w net.core.rmem_default=211000
-#sysctl -w net.core.rmem_max=211000
-#sysctl -w net.core.wmem_max=211000
+ sysctl -w net.core.rmem_max=7097305
+ sysctl -w net.core.wmem_max=7097305
 #sysctl -w net.core.wmem_default=211000
 #sysctl -w net.ipv4.conf.default.forwarding=1
- sysctl -w net.ipv4.tcp_rmem='4649 88332 3345804'
- sysctl -w net.ipv4.tcp_wmem='4600 89982 3455778'
+ sysctl -w net.ipv4.tcp_rmem='4676 88360 3345833'
+ sysctl -w net.ipv4.tcp_wmem='4627 90006 3455813'
  sysctl -w net.ipv4.tcp_timestamps=0
  sysctl -w net.ipv4.tcp_window_scaling=0
  sysctl -w net.ipv4.tcp_sack=0
@@ -67,21 +68,22 @@
  sysctl -w net.ipv4.tcp_moderate_rcvbuf=0
 #sysctl -w net.ipv4.udp_mem='46424 57912 87618'
 #sysctl -w net.ipv4.conf.wlp2s0.promote_secondaries=0
-#sysctl -w net.core.netdev_max_backlog=5000
  sysctl -w net.ipv6.conf.all.disable_ipv6=1
 
 #ifconfig enp3s0 txqueuelen 1875
 #ifconfig wlp2s0 txqueuelen 1875
 
-echo 0 | tee /sys/module/snd*/parameters/power_save*  || true
+echo 0   | tee /sys/module/snd*/parameters/power_save*        || true
+echo 131 | tee /sys/module/usbcore/parameters/usbfs_memory_mb || true
+echo -1  | tee /sys/module/usbcore/parameters/autosuspend     || true
 #echo 1 | tee /sys/module/snd*/parameters/pm_blacklist || true
 
 #echo hpet > /sys/devices/system/clocksource/clocksource0/current_clocksource || true
 echo 4095 > /sys/class/rtc/rtc0/max_user_freq || true
 #sysctl -w dev.rtc.max-user-freq=4032 || true
-sysctl -w dev.hpet.max-user-freq=2147483520 || true
+sysctl -w dev.hpet.max-user-freq=2147483647 || true
 
-#echo 55696 | tee /sys/devices/system/cpu/cpufreq/ondemand/sampling_rate || true
+#echo 55701 | tee /sys/devices/system/cpu/cpufreq/ondemand/sampling_rate || true
 #echo 1 > /sys/devices/system/cpu/cpufreq/ondemand/ignore_nice_load || true
 #echo 100 > /sys/devices/system/cpu/cpufreq/ondemand/sampling_down_factor || true
 #[ -e /sys/fs/cgroup/cpuset/cpuset.sched_load_balance ] && echo 0 > /sys/fs/cgroup/cpuset/cpuset.sched_load_balance || true
@@ -109,9 +111,12 @@ swapoff -a
 
 #cp /etc/libasound.so.2.0.0.sav /dev/shm/libasound.so.2
 #cp /etc/libasound.so.2.0.0_1.2.3.1.dev.shm /dev/shm/libasound.so.2
- cp /etc/libasound.so.2.0.0_1.2.14 /dev/shm/libasound.so.2
+ cp /etc/libasound.so.2.0.0_1.2.15.3 /dev/shm/libasound.so.2
 #ln -sf /etc/libasound.so.2.0.0.sav /usr/lib/x86_64-linux-gnu/libasound.so
- cp /usr/share/alsa/alsa.conf.min /dev/shm/alsa.conf
+ ls /usr/lib/x86_64-linux-gnu/libasound* 1>/dev/null 2>&1 && rm /usr/lib/x86_64-linux-gnu/libasound*
+ [ -e "/usr/share/alsa/" ] && rm -rf /usr/share/alsa/
+ cp /etc/alsa.conf.min /dev/shm/alsa.conf
+#cp /usr/share/alsa/alsa.conf.min /dev/shm/alsa.conf
 #ln -sf /dev/shm/alsa.conf /usr/share/alsa/alsa.conf
  cp /usr/bin/upmpdcli /etc/upmpdcli.conf /usr/bin/mympd /usr/bin/mpv /home/parkmino/.config/mpv/mpv.conf /dev/shm/
  mkdir /dev/shm/scripts && cp /home/parkmino/.config/mpv/scripts/ytdl_hook.lua /dev/shm/scripts || true
@@ -180,7 +185,7 @@ swapoff -a
 hdparm -A1 -a2048 -B255 /dev/sda # -M0
 
 for i in $(ls /dev/snd/); do
- [ ! "$i" = "pcmC0D0p"  ] && [ ! "$i" = "controlC0"  ] && [ ! "$i" = "pcmC1D0p"  ] && [ ! "$i" = "controlC1"  ] && rm -rf "/dev/snd/$i" || true
+ [ ! "$i" = "pcmC0D0p"  ] && [ ! "$i" = "controlC0"  ] && [ ! "$i" = "pcmC1D0p"  ] && [ ! "$i" = "controlC1"  ] && [ ! "$i" = "timer"  ] && rm -rf "/dev/snd/$i" || true
 #[ ! "$i" = "pcmC0D0p"  ] && [ ! "$i" = "controlC0"  ] && [ ! "$i" = "pcmC1D0p"  ] && [ ! "$i" = "controlC1"  ] && [ "$i" = "pcmC0D3p" ] && rm -rf "/dev/snd/$i" || true
 done
 

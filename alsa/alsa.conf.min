@@ -1,1 +1,5 @@
 pcm.hw{type hw card 0 device 0 subdevice 0}
+ctl.hw{type hw card 0}
+timer_query.hw{type hw}
+timer.hw{type hw class 3 sclass 0 card 0 device 3 subdevice 0}
+defaults.pcm.minperiodtime 4450

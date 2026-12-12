@@ -29,7 +29,7 @@ TODO list
    net.core.wmem_max = 7097305
    net.core.netdev_max_backlog = 3372
 
-   net.ipv4.tcp_rmem = 4675 88360 3345833
+   net.ipv4.tcp_rmem = 4676 88360 3345833
    net.ipv4.tcp_wmem = 4627 90006 3455813
 
 3. Disable USB Autosuspend
@@ -60,6 +60,7 @@ TODO list
    demuxer-max-bytes=80226804
    demuxer-max-bytes=80226819 # mpv 0.42
    softvol=no
+   volume=100.0
 
 7. Remove alsa library and folder
 
