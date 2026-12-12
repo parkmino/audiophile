@@ -1,0 +1,564 @@
+Artik710 Ubuntu 26.04
+
+1. Update to Ubuntu 26.04
+
+	# ssh root@192.168.0.x
+	# curl -fsSL https://github.com/sophonz-labs/artik710-ubuntu/releases/latest/download/install.sh | sh -s -- --erase
+	# reboot
+
+2. Log in as an audio user
+
+	$ ssh artik@192.168.0.xxx
+	$ sudo apt update
+	$ sudo apt modernize-sources
+	$ sudo apt upgrade
+	$ aplay -l
+	$ sudo aplay -l
+	$ sudo usermod -aG audio $USER
+	$ sudo reboot
+
+	$ ssh artik@192.168.0.xxx
+	$ aplay -l
+
+	$ sudo apt install bc e2fsprogs file nano psmisc rsync uhubctl unzip wget xz # software-properties-common
+	$ mkdir ~/copy
+
+	$ scp copy/* artik@192.168.0.x:/home/artik/copy/
+
+3. Locale & User
+
+	$ sudo dpkg-reconfigure tzdata
+	$ sudo apt install locales
+	$ sudo dpkg-reconfigure locales
+	$ logout
+
+	$ ssh artik@192.168.0.xxx
+	$ locale
+	$ locale -a
+	$ locale -a -v
+
+	$ sudo nano /etc/sudoers
+		artik ALL=(ALL:ALL) NOPASSWD: ALL
+
+	#$ sudo usermod -l artik sylphid
+	#$ sudo groupmod -n syphid artik
+	#$ sudo usermod -d /home/sylphid -m sylphid
+	#$ sudo nano /etc/sudoers
+
+4. Network
+
+	$ sudo apt install ifupdown isc-dhcp-client net-tools
+	$ sudo nano /etc/network/interfaces
+		auto end0
+		iface end0 inet dhcp
+		#iface end0 inet static
+		#netmask 255.255.255.0
+		#address 192.168.0.10
+		#gateway 192.168.0.1
+	$ sudo systemctl stop systemd-networkd.service systemd-networkd.socket
+	$ sudo systemctl disable systemd-networkd.service systemd-networkd.socket
+	$ sudo systemctl mask systemd-networkd.service systemd-networkd.socket
+
+	$ hostname -f
+	$ sudo nano /etc/hostname
+		Sylphid
+	$ sudo nano /etc/hosts
+		127.0.1.1	Sylphid
+
+	$ sudo apt install avahi-daemon
+	$ sudo nano /etc/avahi/avahi-daemon.conf
+		host-name=bann
+		domain-name=local
+	$ sudo systemctl restart avahi-daemon
+
+5. Disable services
+
+	$ systemctl status getty@tty1.service
+	$ sudo systemctl stop getty@tty1.service
+	$ sudo systemctl mask getty@tty1.service
+
+	$ systemctl status serial-getty@ttySAC3.service
+	$ sudo systemctl stop serial-getty@ttySAC3.service
+	$ sudo systemctl mask serial-getty@ttySAC3.service
+
+	$ systemctl status bluetooth.service
+	$ sudo systemctl stop bluetooth.service
+	$ sudo systemctl disable bluetooth.service
+	$ sudo systemctl mask bluetooth.service
+
+	$ sudo apt purge bluez
+	$ sudo apt autoremove
+
+	$ systemctl status systemd-resolved.service
+	$ sudo systemctl stop systemd-resolved.service
+	$ sudo systemctl disable systemd-resolved.service
+	$ sudo systemctl mask systemd-resolved.service
+	$ sudo rm -f /etc/resolv.conf
+	$ echo -e "nameserver 8.8.8.8\nnameserver 1.1.1.1" | sudo tee /etc/resolv.conf
+
+	$ systemctl status wpa_supplicant.service
+	$ sudo systemctl stop wpa_supplicant.service
+	$ sudo systemctl disable wpa_supplicant.service
+	$ sudo systemctl mask wpa_supplicant.service
+
+	$ sudo apt purge wpasupplicant
+	$ sudo apt autoremove
+
+6. Disable Modules
+
+	$ cat /proc/asound/modules
+	$ sudo rm -rf /lib/modules/7.2.15-artik710/kernel/sound/soc/
+	$ sudo reboot
+	$ aplay -l
+
+	$ sudo nano /etc/modprobe.d/blacklist-unused.conf
+
+		# Wi-Fi
+		blacklist brcmfmac_wcc
+		blacklist brcmfmac
+		blacklist brcmutil
+		blacklist cfg80211
+		blacklist rfkill
+		install brcmfmac /bin/true
+		install cfg80211 /bin/true
+
+		# Bluetooth
+		blacklist hci_uart
+		blacklist btbcm
+		blacklist bluetooth
+		blacklist ecdh_generic
+		blacklist ecc
+		install bluetooth /bin/true
+
+		# GPU-DRM
+		blacklist lima
+		blacklist nexell_drm
+		blacklist drm_kms_helper
+		blacklist drm_shmem_helper
+		blacklist drm_client_lib
+		blacklist drm_dma_helper
+		blacklist gpu_sched
+		blacklist governor_simpleondemand
+		install lima /bin/true
+		install nexell_drm /bin/true
+
+8. MPD
+
+	$ sudo apt-get install libcue2 libaudiofile1 libavformat62 libid3tag0 libmpdclient2t64 libupnp17t64 # libcurl3-gnutls libflac14
+	$ sudo mkdir -p /var/lib/mpd/music /var/lib/mpd/playlists /var/run/mpd
+	$ sudo mv copy/mpd /usr/bin/
+	$ sudo mv copy/mpd.conf.* /etc/
+	$ sudo mpd /etc/mpd.conf.sav
+	  Ctrl+C
+	
+	$ sudo apt-get install mpc ncmpc
+	$ sudo mkdir /etc/ncmpc
+	$ sudo mv copy/ncmpc_config /etc/ncmpc/config
+	$ ncmpc
+
+	$ sudo mv copy/musicpd.service /usr/lib/systemd/system/
+	$ sudo cp /usr/bin/mpd /dev/shm/ && sudo cp /etc/mpd.conf.sav /dev/shm/mpd.conf
+	$ sudo systemctl start musicpd
+	$ chrt -aop $(pidof mpd)
+
+9. YouTube & Internet Radio & TTS (Text to Speech)
+
+	$ sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+	$ sudo chmod a+rx /usr/local/bin/yt-dlp
+	$ sudo mv copy/{kr2mpd,ut2mpd,tts2mpd} /usr/bin/ # sbs_dec.py
+	$ sudo mv copy/internet\ radio.m3u /var/lib/mpd/playlists/
+	$ sudo mkdir /var/lib/mpd/music/webradio
+	$ sudo mv copy/*.pls /var/lib/mpd/music/webradio
+	$ mpc update
+
+9. Upmpdcli
+
+	$#wget https://www.lesbonscomptes.com/pages/lesbonscomptes.gpg https://www.lesbonscomptes.com/upmpdcli/pages/upmpdcli-rbookworm.list
+	$#sudo mv lesbonscomptes.gpg /usr/share/keyrings/
+	$#sudo mv upmpdcli-rbookworm.list /etc/apt/sources.list.d/
+	$#sudo apt-get update
+	$#sudo apt-get install upmpdcli
+
+	$#sudo apt-get install libmpdclient2 libexpat1 libcurl4 python3 python3-requests
+	$#sudo apt-get install libjsoncpp26 libmicrohttpd12t64
+	$ sudo apt install copy/upmpdcli/lib*upnp*.deb copy/upmpdcli/upmpdcli_*.deb
+
+	$ sudo mv copy/icon.png /usr/share/upmpdcli/
+	$ sudo sed -i '/^#*friendlyname =/s/^#*//; /^friendlyname =/s/= .*/= Bann Sylphid Network Player/' /etc/upmpdcli.conf
+	$ sudo sed -i '/checkcontentformat =/s/^#//; /checkcontentformat =/s/= .*/= 0/' /etc/upmpdcli.conf
+	$#sudo sed -i '/radiolist/s/^/#/' /etc/upmpdcli.conf
+	$ sudo sed -i '/tidalaudioquality =/s/^#//; /tidalaudioquality =/s/= .*/= LOSSLESS/' /etc/upmpdcli.conf
+	$ grep -e checkcontentformat -e tidalaudioquality -e radiolist /etc/upmpdcli.conf
+		checkcontentformat = 0
+		friendlyname = Bann Sylphid Network Player
+		#radiolist = /usr/share/upmpdcli/radio_scripts/radiolist.conf
+		tidalaudioquality = LOSSLESS
+	$ sudo systemctl disable upmpdcli.service
+	$#sudo nano /etc/upmpdcli.conf
+	  ...
+
+	$ sudo nano /usr/share/upmpdcli/radio_scripts/radiolist.conf
+
+10. Roon Bridge
+
+	https://kb.roonlabs.com/LinuxInstall
+
+	$ sudo apt update
+
+	$ curl -O https://download.roonlabs.net/builds/roonbridge-installer-linuxarmv8.sh
+	$ chmod +x roonbridge-installer-linuxarmv8.sh
+	$ sudo   ./roonbridge-installer-linuxarmv8.sh
+
+	$ cat /opt/RoonBridge/VERSION
+		100801125
+		1.8 (build 1125) stable
+		stable
+	$ sudo nano /etc/systemd/system/roonbridge.service
+		StandardOutput=null
+		#StandardError=null
+		#ExecStart=/opt/RoonBridge/start.sh
+		ExecStart=/opt/RoonBridge/Bridge/RoonBridge
+	$ sudo nano /opt/RoonBridge/Bridge/RoonBridge
+		#exec /bin/bash -c "exec -a $SCRIPT \"$MONO_DIR/bin/mono-sgen\" --debug --gc=sgen --server $SCRIPT.exe $@"
+		exec /bin/bash -c "exec -a $SCRIPT \"$MONO_DIR/bin/mono-sgen\" --gc=sgen --server $SCRIPT.exe $@"
+		#exec "$MONO_DIR/bin/mono-sgen" --debug --gc=sgen --server $SCRIPT.exe "$@"
+		exec "$MONO_DIR/bin/mono-sgen" --gc=sgen --server $SCRIPT.exe "$@"
+	$ sudo cp /etc/systemd/system/roonbridge.service /etc/systemd/system/roonbridgetoram.service
+	$ sudo sed -i 's/\/opt\//\/dev\/shm\//' /etc/systemd/system/roonbridgetoram.service
+	$ sudo systemctl daemon-reload
+	$ sudo systemctl stop roonbridge roonbridgetoram
+	$ sudo systemctl disable roonbridge roonbridgetoram
+
+	$ file /opt/RoonBridge/Bridge/processreaper
+	$ ls -al /opt/RoonBridge/Bridge/processreaper
+	$ sudo strip --strip-debug /opt/RoonBridge/Bridge/processreaper
+	$ ls -al /opt/RoonBridge/Bridge/processreaper
+
+	$ find /opt/RoonBridge/ -name *.so -exec ls -al {} \;
+	$ find /opt/RoonBridge/ -name *.so -exec sudo chmod -x {} \; -exec sudo strip --strip-debug {} \;
+	$ find /opt/RoonBridge/ -name *.so -exec ls -al {} \;
+
+	$ rm roonbridge-installer*
+	$ sudo mv copy/roonup /usr/bin/
+
+11. HQPlayer NAA
+	$ wget --no-check-certificate https://signalyst.com/bins/naa/linux/resolute/networkaudiod_6.2.0-73_arm64.deb
+	$ sudo apt install networkaudiod*.deb
+	$ sudo systemctl disable networkaudiod
+	$ sudo cp /lib/systemd/system/networkaudiod.service /lib/systemd/system/networkaudiodtoram.service
+	$ sudo nano /lib/systemd/system/networkaudiodtoram.service
+		StandardOutput=null
+		#StandardError=null
+		ExecStart=/dev/shm/networkaudiod
+	$ sudo systemctl daemon-reload
+	$ ps ax | grep networkaudiod
+	$ sudo systemctl start networkaudiod
+	$ ps ax | grep networkaudiod
+	$ sudo systemctl stop  networkaudiod
+	$ ps ax | grep networkaudiod
+	$ sudo cp /usr/sbin/networkaudiod /dev/shm/
+	$ sudo systemctl start networkaudiodtoram
+	$ ps ax | grep networkaudiod
+	$ sudo systemctl stop  networkaudiodtoram
+	$ ps ax | grep networkaudiod
+	$#consf naa
+
+12. Shairport-sync (Not in use)
+
+	#$ sudo apt update
+	#$ sudo apt install shairport-sync
+	#$ wget https://launchpad.net/~parkmino/+archive/ubuntu/shairport-sync/+files/shairport-sync_5.6.3-1ppa1~resolute_arm64.deb
+	$ sudo apt install ~/copy/shairport*.deb
+
+	$ sudo sed -i '/_device =/s/^\/*//; /output_device =/s/".*";/"hw";/; /mixer_device =/s/".*";/"hw";/' /etc/shairport-sync.conf
+	$ #sudo sed -i '/_format =/s/^\/*//; /output_format =/s/".*";/"S24";/' /etc/shairport-sync.conf   # 24Bit Only
+	$ sudo sed -i '/interpolation =/s/^\/*//; /interpolation =/s/".*";/"soxr";/' /etc/shairport-sync.conf
+	$ sudo sed -i '/convolution =\|loudness =/s/^\/*//; /convolution =\|loudness =/s/".*"/"no"/' /etc/shairport-sync.conf
+	$ sudo systemctl stop    shairport-sync
+	$ sudo systemctl disable shairport-sync
+
+13. SpotConnect
+
+	https://github.com/philippe44/SpotConnect
+
+	$ mv copy/spotupnp ./
+
+14. Squeezelite
+
+	https://github.com/ralph-irving/squeezelite
+	https://sourceforge.net/projects/lmsclients/files/squeezelite/linux/
+
+	$#sudo apt-get install squeezelite
+	$#sudo sed -i '/SL_SOUNDCARD/s/^#*//; /SL_SOUNDCARD/s/".*"/"pcm.hw"/' /etc/default/squeezelite
+
+	$ mv copy/squeezelite ./
+
+15. myMPD
+
+	https://github.com/jcorporation/myMPD
+
+	$ sudo apt-get install lrzsz liblua5.4-0 jq # libc6 libid3tag0 libflac12 libmediainfo0v5 openssl libutf8proc3
+
+	$#curl -s https://download.opensuse.org/repositories/home:/jcorporation/Debian_13/arm64/ | grep -o 'mympd_[0-9.-]*_armhf.deb' | head -1 | wget "https://download.opensuse.org/repositories/home:/jcorporation/Debian_13/arm64/$(cat -)"
+	$#sudo dpkg -i mympd*.deb
+	
+	$ sudo dpkg -i copy/mympd*.deb
+
+	$#sudo mv /lib/systemd/system/mympd.service /lib/systemd/system/mympd.service.orig
+	$#sudo cp /lib/systemd/user/mympd.service /lib/systemd/system/mympd.service
+	$#sudo cp /usr/bin/mympd /dev/shm/
+	$#mkdir -p ~/.config/mympd ~/.cache/mympd
+	$#sudo nano /lib/systemd/system/mympd.service
+		#ExecStartPre=cp /usr/bin/mympd /dev/shm/
+		ExecStart=/dev/shm/mympd -u pi -w /home/pi/.config/mympd -a /home/pi/.cache/mympd
+		Environment="MYMPD_HTTP_PORT=80"
+		WorkingDirectory=/home/pi/.config/mympd
+	$#sudo systemctl daemon-reload
+	$#sudo systemctl start mympd
+	$#sudo systemctl stop  mympd
+
+	$ sudo cp /usr/bin/mympd /dev/shm/
+	$ sudo mv copy/mymusicpd.service /usr/lib/systemd/system/
+	$ sudo systemctl daemon-reload
+	$ sudo systemctl start mymusicpd
+	$ sudo systemctl stop  mymusicpd
+
+	$ sudo mv copy/*.png      /var/lib/mympd/pics/thumbs/
+	$ sudo mv copy/*.lua	  /var/lib/mympd/scripts/
+	$ sudo mv copy/home_list  /var/lib/mympd/state/
+	$ echo 80    | sudo tee   /var/lib/mympd/config/http_port
+	$ echo false | sudo tee   /var/lib/mympd/config/ssl
+
+	$ sudo systemctl start   mymusicpd
+	$#sudo systemctl disable mympd
+	$ systemctl status mymusicpd mympd
+
+	http://$ip
+		MPD 연결 > MPD 호스트 127.0.0.1, 음원 디렉터리 > 지정 /var/lib/mpd/music
+		설정 > 외관 > 아래 > 연주 관리 > 잠시 멈춤과 정지
+		스크립트 가져오기 > Radiobrowser, yt-dlp
+
+		KBS 클래식 FM, KBS 쿨 FM, MBC FM4U, MBC 표준 FM, SBS 파워 FM, SBS 러브 FM
+		Radiobrowser, radio, #28a745, Radiobrowser (Lua 스크립트)
+		YouTube, video_library, #28a745, yt-dlp (Lua 스크립트)
+		Test to Speech, record_voice_over, #28a745, tts2mpd
+		웹 설정 실행, settings, #28a745, settings
+		SSH 실행, terminal, #28a745, ssh
+		다시 시작, refresh, #28a745, reboot
+		전원 끄기, power_settings_new, #28a745, poweroff
+
+16. ttyd
+
+	$ wget "https://github.com/tsl0922/ttyd/releases/download/$(curl -s "https://github.com/tsl0922/ttyd/tags" | grep -m1 'releases/tag/' | cut -d\/ -f6 | cut -d\" -f1)/ttyd.aarch64" -P ~/
+	$ chmod +x ~/ttyd.aarch64
+	$ sudo mv ~/ttyd.aarch64 /usr/bin/ttyd
+	
+	$#sudo mv copy/ttyd /usr/bin/
+
+17. Tweak ALSA
+
+	$ ls -al /usr/lib/aarch64-linux-gnu/libasound*
+	$ sudo mv /usr/lib/aarch64-linux-gnu/libasound.so.2.0.0 /etc/libasound.so.2.0.0.orig
+	$ sudo mv copy/libasound.so.2.0.0.*  /etc/
+	$ sudo rm -i /usr/lib/aarch64-linux-gnu/libasound.so*
+
+	##ln -sf /etc/libasound.so.2.0.0.orig /usr/lib/aarch64-linux-gnu/libasound.so
+	$ sudo cp /etc/libasound.so.2.0.0.min.dev.shm /dev/shm/libasound.so.2
+
+	$ sudo cp /usr/share/alsa/alsa.conf /etc/alsa.conf.orig
+	$ sudo rm -rf /usr/share/alsa
+	$ sudo systemctl mask alsa-store.service
+	$ sudo systemctl mask alsa-restore.service
+	$#sudo nano /lib/modprobe.d/aliases.conf
+		#options snd-usb-audio index=-2
+	$ sudo mv copy/alsa.conf.{min,mix,plug} /etc/
+
+18. Tweak decoder libraries
+
+	$ ls -al /usr/lib/aarch64-linux-gnu/lib{audiofile,FLAC.so}*
+	$ sudo mv /usr/lib/aarch64-linux-gnu/libaudiofile.so.1.0.0 /etc/libaudiofile.so.1.0.0.orig
+	$ sudo mv /usr/lib/aarch64-linux-gnu/libFLAC.so.14.0.0 /etc/libFLAC.so.14.0.0.orig
+	$ echo "/etc/libaudiofile.so.1.0.0.sav /dev/shm/libaudiofile.so.1" | xargs -n 1 sudo cp -v copy/libaudiofile.so.1.0.0
+	$ echo "/etc/libFLAC.so.14.0.0.sav /dev/shm/libFLAC.so.14" | xargs -n 1 sudo cp -v copy/libFLAC.so.14.0.0
+	$ sudo rm -i /usr/lib/aarch64-linux-gnu/lib{audiofile.so*,FLAC.so*}
+	$ rm copy/{libaudiofile.so.1.0.0,libFLAC.so.14.0.0}
+	$#sudo ln -sf /etc/libFLAC.so.14.0.0.sav      /usr/lib/aarch64-linux-gnu/libFLAC.so
+	$#sudo ln -sf /etc/libaudiofile.so.1.0.0.sav  /usr/lib/aarch64-linux-gnu/libaudiofile.so
+
+	$ ls -al /dev/shm/
+	$ echo "/dev/shm/" | sudo tee /etc/ld.so.conf.d/dev_shm.conf
+	$ sudo ldconfig
+	$ ls -al /usr/lib/aarch64-linux-gnu/lib{asound.so.*,audiofile.so.*,FLAC.so.*}
+
+19. Edit /etc/rc.local
+
+	https://github.com/dumpsite/lan951x-led-ctl
+
+	$ sudo apt-get install libusb-1.0-0-dev libusb-0.1-4
+	$ mv copy/lan951x-led-ctl copy/llctl ./
+	$ sudo mv copy/*.service /lib/systemd/system/
+	$ sudo systemctl daemon-reload
+	$ sudo nano /etc/rc.local
+	$ sudo chmod +x /etc/rc.local
+
+20. Sysctl Configuration
+
+	$ sudo mv copy/sysctl.conf /etc/sysctl.conf
+	$ sudo sysctl -p /etc/sysctl.conf
+
+21. audio-config
+
+	$ sudo mv copy/{audio-config,audioconf,consf} /usr/bin/
+	$ sudo mv copy/audio.conf /etc/default/
+	$ echo "* Mino's UPnP Audio Renderer for Raspberry Pi $(date +"%y.%m")" | sudo tee /etc/release
+	$ sudo chmod 744 /etc/release
+	$ audio-config
+	$ audioconf
+
+22. Uhubctl & Diable sshd
+
+	$ Check it !
+	$ sudo systemctl disable sshd
+
+23. Back up
+
+	Remove all the sound devices
+
+	$ systemctl status rc-local
+	$ ls -al /usr/lib/aarch64-linux-gnu/lib{asound.so.*,audiofile.so.*,FLAC.so.*} ~/copy
+	$ ps -ef | grep [d]efunct | awk '{print $3}'
+	$ ls -al /boot/config.txt /boot/firmware/config.txt
+	$ sudo systemctl disable ssh
+	$ sudo sed -i '/ssh=/s/=.*/=off/' /etc/default/audio.conf
+	$ grep ssh= /etc/default/audio.conf
+
+	$#sudo ntpdate pool.ntp.org
+	$ sudo apt-get update
+	$ sudo apt-get upgrade
+	$ sudo apt-get dist-upgrade
+	$ sudo apt-get autoremove
+	$ sudo apt-get clean ; sudo apt-get autoclean ; sudo apt-get distclean
+	$ df
+
+	$ sudo mv copy/{backup.sh,backup_rootfs_xz.sh} /usr/local/bin/
+	#$ sudo apt install pv
+	$ sudo systemctl disable sshd
+	$ sudo systemctl daemon-reload
+	$ sudo cat /lib/systemd/system/sshd.service
+	$ sudo rm /etc/systemd/system/*/sshd.service
+	$ sudo yt-dlp --update
+	# youtube-dl --update
+	# echo "* Bann Sylphid Network Player $(date +"%y%m%d")" > /etc/release
+	$ mpc clear
+	$ ls /lib/modules/
+	$ sudo rm -rf /var/roon/* /home/pi/.cache/mympd/* /var/cache/minidlna/*
+	$ sudo rm -f /root/.bash_history ~/.bash_history /nohup.out /etc/default/adjtimex; history -c
+	$ sync
+
+	$ sudo backup.sh
+	  rsync mkfs.ext4(e2fsprogs) xz
+	$ sudo backup_rootfs_xz.sh
+
+	$ sudo fdisk -l
+	$ sudo dd bs=4M status=progress if=/dev/sdc of=sylphid_$(date +"%y%m%d").img
+	$ sync
+	$ zip -dd sylphid_$(date +"%y%m%d").zip sylphid_$(date +"%y%m%d").img
+
+cf) Build libasound & libaudiofile & libFLAC
+
+	$ sudo apt-get update
+	$ sudo apt-get install libasound2-dev libflac-dev libogg-dev
+	$ export CFLAGS="-O2" ; export CXXFLAGS="-O2" ; export CPPFLAGS="-O2"
+
+	$ wget https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/alsa-lib/1.2.15.3-1ubuntu1.3/alsa-lib_1.2.15.3.orig.tar.bz2
+	$ tar xvf alsa-lib_1.2.15.3.orig.tar.bz2
+	$ wget https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/alsa-lib/1.2.15.3-1ubuntu1.3/alsa-lib_1.2.15.3-1ubuntu1.3.debian.tar.xz
+	$ tar xvf alsa-lib_1.2.15.3-1ubuntu1.3.debian.tar.xz
+	$ cp debian/patches/* alsa-lib-1.2.15.3/
+	$ rm -rf debian/
+	$ cd alsa-lib-1.2.15.3/
+	$ for i in *.patch; do patch -p1 < $i; done
+	$ ./configure --disable-largefile --disable-aload --disable-mixer --disable-rawmidi --disable-hwdep --disable-seq --disable-ucm --disable-topology --disable-old-symbols --disable-python --with-pcm-plugins=hw --with-configdir=/dev/shm --with-debug=no # --disable-thread-safety --disable-alisp
+	$ make
+	$ sudo make install
+	$ sudo mv /usr/lib/libasound.so.2.0.0 /usr/lib/libasound.so.2.0.0.min
+	$ ./configure --disable-largefile --disable-aload --disable-rawmidi --disable-hwdep --disable-seq --disable-ucm --disable-topology --disable-old-symbols --disable-python --with-pcm-plugins=hw --with-ctl-plugins=hw --with-configdir=/dev/shm --with-debug=no # --disable-thread-safety --disable-alisp
+	$ make
+	$ sudo make install
+	$ sudo mv /usr/lib/libasound.so.2.0.0 /usr/lib/libasound.so.2.0.0.mix
+	$ ./configure --disable-largefile --disable-aload --disable-ucm --disable-topology --disable-old-symbols --disable-python --with-pcm-plugins=hw,plughw --with-ctl-plugins=hw --with-configdir=/dev/shm --with-debug=no # --disable-thread-safety --disable-alisp
+	$ make
+	$ sudo make install
+	$ sudo mv /usr/lib/libasound.so.2.0.0 /usr/lib/libasound.so.2.0.0.plug
+	$ ls -al /usr/lib/libasound.so.2.0.0.*
+	$ sudo chmod -x /usr/lib/libasound.so.2.0.0.*
+	$ file /usr/lib/libasound.so.2.0.0.*
+	$ sudo strip --strip-debug /usr/lib/libasound.so.2.0.0.*
+	$ ls -al /usr/lib/libasound.so.2.0.0.*
+
+	$ wget http://archive.ubuntu.com/ubuntu/pool/universe/a/audiofile/audiofile_0.3.6.orig.tar.gz
+	$ tar xvzf audiofile_0.3.6.orig.tar.gz
+	$ wget http://archive.ubuntu.com/ubuntu/pool/universe/a/audiofile/audiofile_0.3.6-7build2.debian.tar.xz
+	$ tar xvf audiofile_0.3.6-7build2.debian.tar.xz
+	$ cp debian/patches/* audiofile-0.3.6/
+	$ rm -rf debian/
+	$ cd audiofile-0.3.6/
+	$ for i in *.patch; do patch -p1 < $i; done
+	$ ./configure
+	$ make
+	$ sudo make install
+	$ ls -al /usr/local/lib/libaudiofile.so.1.0.0
+	$ sudo chmod -x /usr/local/lib/libaudiofile.so.1.0.0
+	$ sudo strip --strip-debug /usr/local/lib/libaudiofile.so.1.0.0
+	$ ls -al /usr/local/lib/libaudiofile.so.1.0.0
+	$ sudo mv /usr/lib/aarch64-linux-gnu/libaudiofile.so.1.0.0 /usr/lib/aarch64-linux-gnu/libaudiofile.so.1.0.0.orig
+	$ sudo cp /usr/local/lib/libaudiofile.so.1.0.0 /usr/lib/aarch64-linux-gnu/libaudiofile.so.1.0.0.sav
+	$ sudo rm /usr/local/lib/libaudiofile*
+
+	$ wget http://archive.ubuntu.com/ubuntu/pool/main/f/flac/flac_1.5.0+ds.orig.tar.xz
+	$ tar xvf flac_1.5.0+ds.orig.tar.xz
+	$#wget http://archive.ubuntu.com/ubuntu/pool/main/f/flac/flac_1.5.0+ds-5.debian.tar.xz
+	$#tar xvf flac_1.5.0+ds-5.debian.tar.xz
+	$#cp debian/patches/* flac-1.5.0/
+	$#rm -rf debian/
+	$ cd flac-1.5.0/
+	$#for i in *.patch; do patch -p1 < $i; done
+	$ ./configure
+	$#sudo cp /usr/bin/automake-1.17 /usr/bin/automake-1.16
+	$ make
+	$ sudo make install
+	$ ls -al /usr/local/lib/libFLAC.so.14.0.0
+	$ sudo chmod -x /usr/local/lib/libFLAC.so.14.0.0
+	$ sudo strip --strip-debug /usr/local/lib/libFLAC.so.14.0.0
+	$ ls -al /usr/local/lib/libFLAC.so.14.0.0
+	$ sudo mv /usr/lib/aarch64-linux-gnu/libFLAC.so.14.0.0 /usr/lib/aarch64-linux-gnu/libFLAC.so.14.0.0.orig
+	$ sudo cp /usr/local/lib/libFLAC.so.14.0.0 /usr/lib/aarch64-linux-gnu/libFLAC.so.14.0.0.sav
+	$ sudo rm /usr/local/lib/libFLAC*
+
+cf) ALC5658
+
+	$ amixer -c 1 sset 'HP' 100% unmute
+	$ amixer -c 1 sset 'HP L Playback' on
+	$ amixer -c 1 sset 'HP R Playback' on
+	$ amixer -c 1 sset 'DAC1' 100% unmute
+	$ amixer -c 1 sset 'Stereo DAC MIXL DAC L1' on
+	$ amixer -c 1 sset 'Stereo DAC MIXR DAC R1' on
+	$ amixer -c 1 sset 'HPO MIX HPVOL' on
+
+cf) Other stuff
+
+	### U-boot
+	#printenv
+	#printenv bootdelay mmcboot opts
+	#setenv opts ${opts} initcall_blacklist=nexell-spdif-transceiver_init_module
+	#saveenv
+	# cat /proc/cmdline
+
+	LED
+	https://developer.artik.io/documentation/artik/tutorials/blink-an-led.html
+	– Red  LED : sysfs GPIO 28 on ARTIK 530/710 (LED400)
+	– Blue LED : sysfs GPIO 38 on ARTIK 530/710 (LED401)
+	# echo 38 > /sys/class/gpio/export
+	# ls ls /sys/class/gpio
+	# echo out > /sys/class/gpio/gpio38/direction
+	# echo 1 > /sys/class/gpio/gpio38/value

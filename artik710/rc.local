@@ -11,127 +11,46 @@
 #
 # By default this script does nothing.
 
-mpd_bg () {
- sec=0
- until [ $(pgrep -x mpd) -gt 0 ] 2>/dev/null && $(pstree -np $(pgrep -x mpd) | grep -q output); do
-  sleep 1
-  sec=$(($sec+1))
-  [ "$sec" -ge 10 ] && break
- done
- sleep 1
- pgr_mpd=$(pgrep -x mpd)
- #taskset -pc $s_task $pgr_mpd
- echo "$(pstree -np $pgr_mpd)" | while read line ; do
-  proc=$(echo "$line" | cut -d "{" -f2 | cut -d "}" -f1 | cut -d ":" -f1)
-  proc_nr=$(echo "$line" | cut -d "}" -f2 | cut -d "(" -f2 | cut -d ")" -f1)
-  case $proc in
-   mpd)		 taskset -cp $s_task,$h_task,$o_task	$proc_nr ;;
-   io)		 taskset -cp $s_task,$h_task,$o_task	$proc_nr ;;
-   rtio)	 taskset -cp $s_task,$h_task,$o_task	$proc_nr
-		 chrt -opv 0				$proc_nr ;;
- # player)	 taskset -cp $s_task,$h_task,$o_task	$proc_nr ;;
- # decoder)	 taskset -cp $s_task,$h_task,$o_task	$proc_nr ;;
-   output)	 taskset -cp $m_task			$proc_nr
-		 chrt -op 0				$proc_nr ;;
-  esac
- done
-/dev/shm/upmpdcli -c /dev/shm/upmpdcli.conf&>/dev/null 0</dev/null
-}
-
-upmpd_bg () {
- sec=0
- until [ ! -z $(pgrep -x upmpdcli) ]; do
-  sleep 1
-  sec=$(($sec+1))
-  [ "$sec" -ge 10 ] && break
- done
- sleep 1
- taskset -acp $s_task,$h_task,$o_task $(pgrep -x upmpdcli) || true
- [ "$mympd" =   on ] && taskset -ac $s_task,$h_task,$o_task /dev/shm/mympd /dev/shm/mympd.conf&>/dev/null 0</dev/null&
- [ "$airplay" = on ] && airconnect
- pkill rc.local
-}
-
-roon_bridge () {
- if [ "$roontoram" = on ]; then
-  cp -r /opt/RoonBridge /dev/shm/
-  systemctl start roonbridgetoram
- else
-  systemctl start roonbridge
- fi
-}
-
-sqzlite () {
- cp /root/squeezelite /dev/shm/
- cp /dev/shm/alsa.conf /usr/share/alsa/
-/dev/shm/squeezelite -o pcm.hw -O ctl.hw -C 1 -a 41:10::1 -b 2660:3838 -n Sylphid -z&>/dev/null 0</dev/null || true
- pgr_sqz=$(pidof squeezelite)
- [ -z "$pgr_sqz" ] && continue
-#[ "$h_task" -ge 1 ] && taskset -pc $s_task $pgr_sqz || true
- count=2
- echo "$(pstree -npt $pgr_sqz)" | while read line ; do
-  proc_nr=$(echo "$line" | cut -d "}" -f2 | cut -d "(" -f2 | cut -d ")" -f1)
-  case $count in
-   3) taskset -cp $m_task			$proc_nr
-      chrt    -op 0				$proc_nr ;;
- # *) taskset -cp $s_task,$h_task,$o_task	$proc_nr ;;
-  esac
-  count=$(($count+1))
- done
-}
-
-spotifyd () {
-#cp /root/spotifyd /root/spotifyd.conf /dev/shm/
-#sleep 1
-#/dev/shm/spotifyd --no-daemon --config-path /dev/shm/spotifyd.conf&>/dev/null 0</dev/null
- cp /root/librespot /dev/shm/
-/dev/shm/librespot -n Sylphid -b 320 --backend alsa --device pcm.hw --mixer alsa --mixer-card ctl.hw &
-}
-
-airconnect () {
- cp /root/airupnp-aarch64 /dev/shm/
-/dev/shm/airupnp-aarch64 -l 1000:2000 -r -Z -z&>/dev/null 0</dev/null
- [ "$h_task" -ge 1 ] && taskset -acp $s_task,$h_task,$o_task $(pidof airupnp-aarch64) || true
-}
-
-naa () {
- if [ "$naatoram" = on ]; then
-  cp /usr/sbin/networkaudiod /dev/shm/
-  systemctl start networkaudiodtoram
- else
-  systemctl start networkaudiod
- fi
-}
-
 [ -r /etc/default/audio.conf ] && . /etc/default/audio.conf
 
-if [ "$alsa" = plug ]; then
- cp /etc/libasound.so.2.0.0.plug.dev.shm /dev/shm/libasound.so.2
- cp /usr/share/alsa/alsa.conf.plug /dev/shm/alsa.conf
-elif [ "$alsa" = min ] && [ "$roon" = off ] && [ "$spotify" = off ]; then
- cp /etc/libasound.so.2.0.0.min.dev.shm /dev/shm/libasound.so.2
- cp /usr/share/alsa/alsa.conf.min /dev/shm/alsa.conf
- rm -rf /dev/snd/*c /dev/snd/by* || true
- rm /dev/snd/hw* /dev/snd/seq /dev/snd/timer || true
-else
- cp /etc/libasound.so.2.0.0.mix.dev.shm /dev/shm/libasound.so.2
- cp /usr/share/alsa/alsa.conf.mix /dev/shm/alsa.conf
-#rm /dev/snd/hw* /dev/snd/seq /dev/snd/timer || true
-fi
+ls /usr/lib/aarch64-linux-gnu/libasound* 1>/dev/null 2>&1 && rm /usr/lib/x86_64-linux-gnu/libasound*
+[ -d "/usr/share/alsa/" ] && rm -rf /usr/share/alsa/
 
-#ln -sf /dev/shm/alsa.conf /usr/share/alsa/alsa.conf
-cp /usr/bin/nohup /usr/bin/mpd /usr/bin/upmpdcli /etc/upmpdcli.conf /usr/bin/mympd /etc/mympd.conf /dev/shm/
-cp /etc/mpd.conf.sav /dev/shm/mpd.conf
+case $alsa in
+ min|mix|plug) 
+  cp /etc/libasound.so.2.0.0.${alsa}.dev.shm /dev/shm/libasound.so.2
+  cp /etc/alsa.conf.${alsa_conf} /dev/shm/alsa.conf
+  if [ "$alsa" = min ]; then
+   for i in /dev/snd/*c /dev/snd/by* /dev/snd/hw* /dev/snd/seq /dev/snd/timer ; do
+    [ -e "$i" ] && sudo rm -rf "$i" || true
+   done
+  fi ;;
+ auto|*)
+  if [ "$roon" = off ] && [ "$naa" = off ] && [ "$airplay" = off ]; then
+   cp /etc/libasound.so.2.0.0.min.dev.shm /dev/shm/libasound.so.2
+   cp /etc/alsa.conf.def /dev/shm/alsa.conf
+   for i in /dev/snd/*c /dev/snd/by* /dev/snd/hw* /dev/snd/seq ; do
+    [ -e "$i" ] && sudo rm -rf "$i" || true
+   done
+  else
+   cp /etc/libasound.so.2.0.0.mix.dev.shm /dev/shm/libasound.so.2
+   cp /etc/alsa.conf.mix /dev/shm/alsa.conf
+  fi ;;
+esac
+
+cp /usr/bin/mpd /usr/bin/upmpdcli /etc/upmpdcli.conf /usr/bin/mympd /dev/shm/
+#cp /etc/mpd.conf.sav /dev/shm/mpd.conf
+[ $(cat /proc/meminfo | grep MemAvailable | awk '{print $2}') -ge 563200 ] && cp /etc/mpd.conf.sav.input_cache /dev/shm/mpd.conf || cp /etc/mpd.conf.sav /dev/shm/mpd.conf
 cp /etc/libaudiofile.so.1.0.0.sav /dev/shm/libaudiofile.so.1
-cp /etc/libFLAC.so.8.3.0.sav /dev/shm/libFLAC.so.8
+cp /etc/libFLAC.so.14.0.0.sav /dev/shm/libFLAC.so.14
 
-#for i in $(ls /sys/block/*/queue/scheduler); do
-# if   echo $(cat $i) | grep -q none; then
-#  echo none > $i
-# elif echo $(cat $i) | grep -q noop; then
-#  echo noop > $i
-# fi
-#done
+for i in $(ls /sys/block/*/queue/scheduler); do
+ if   echo $(cat $i) | grep -q none; then
+  echo none > $i || true
+ elif echo $(cat $i) | grep -q noop; then
+  echo noop > $i || true
+ fi
+done
 
 #for i in ondemand conservative powersave; do
 # grep -q $i /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors && gov="$i"
@@ -147,115 +66,63 @@ if [ "$tfc" = on ]; then
  done
 fi
 
-for i in $(ps -eo pid,class,ni,comm | grep -i TS | awk '$3 < 0 {print $1}'); do
- renice -2 $i
-done
-
-for i in $(ps -eo pid,class,comm | grep -E '(FF|RR)' | awk '$3 !~ /migration|mpd/ {print $1}'); do
- chrt -op 0 $i
- renice  -3 $i
-done
-
-### Remove modules
-rmmod 8021q aes_ce_cipher cfg80211 iptable_nat nf_nat_ipv4 nf_nat tun dhd || true
-
-### Remove services
-#for i in systemd-timesyncd
-#do
-# systemctl stop $i || true
-#done
-for i in hciattach
-do
- pkill $i || true
-done
 [ "$dbus" = off ] && systemctl stop dbus  || true
 
 ### ttyd & Avahi & SSH & serial
-[ "$ttyd"   = on  ] && ttyd -O -p 8080 audioconf&>/dev/null 0</dev/null&
-[ "$avahi"  = on  ] && systemctl start avahi-daemon
-[ "$ssh"    = on  ] && systemctl start ssh
-[ "$serial" = off ] && systemctl stop serial-getty@ttySAC3
-
-procnr=$(nproc --all)
-if   [ "$procnr" -eq 2 ]; then
- m_task=0; s_task=1; h_task=1; o_task=1
-elif [ "$procnr" -eq 4 ]; then
- m_task=2; s_task=0; h_task=3; o_task=1
-elif [ "$procnr" -ge 8 ]; then
- m_task=6; s_task=4; h_task=2; o_task=0,1,3,5,7
-else
- m_task=0; s_task=0; h_task=0; o_task=0
-fi
-
-#if [ "$m_task" -ge 1 ];then
-# for pid in $(ps -eo pid,comm | awk '$2 !~ /systemd$|networkaudiod/ {print $1}'); do
-#  taskset -acp $o_task $pid 2>/dev/null || true
-# done
-#fi
+[ "$ttyd"   = on ] && ttyd -O -W -p 8080 audioconf&>/dev/null 0</dev/null&
+[ "$avahi"  = on ] && systemctl start avahi-daemon
+[ "$ssh"    = on ] && systemctl start ssh
+[ "$serial" = on ] && systemctl start serial-getty@ttySAC3
 
 swapoff -a
 
-### Roon Bridge
-[ "$roon" = on ] && (roon_bridge &) && sleep 3
-
-### Squeezelite
-[ "$sqzlite" = on ] && (sqzlite || true)
-
-### Spotifyd
-[ "$spotify" = on ] && (spotifyd &) && sleep 3
-
-### Networkaudiod
-[ "$naa" = on ] && (naa &) && sleep 3
-
-### Taskset
-if   [ "$sound" = sharp ]; then
- for i in $(awk '/spi|watchdog|tmuctrl|vip0|hdmi/{print +$1}' /proc/interrupts); do
-  echo "BF" > /proc/irq/$i/smp_affinity
- done
-elif [ "$sound" = warm ]; then
- for i in $(awk '/hdmi|Mali/{print +$1}' /proc/interrupts); do
-  echo "BF" > /proc/irq/$i/smp_affinity
- done
+### MPD
+if [ "$mpd" = on ]; then
+ systemctl start musicpd
+### Text to Speech
+ [ "$tts" = on ] && [ "$tts_eng" = on  ] && tts2mpd en My I P is $(hostname -I)
+ [ "$tts" = on ] && [ "$tts_eng" = off ] && tts2mpd
+### Upmpdcli
+ [ "$upmpdcli" = on ] && systemctl start upmusicpdcli
 fi
 
-for i in $(awk '/Event Timer IRQ/{print +$1}' /proc/interrupts); do
- echo "FF" > /proc/irq/$i/smp_affinity
-done
-for i in $(awk '/eth/{print +$1}' /proc/interrupts); do
- echo "10" > /proc/irq/$i/smp_affinity
-done
-for i in $(awk '/hci/{print +$1}' /proc/interrupts); do
- echo "40" > /proc/irq/$i/smp_affinity
-done
-echo "10" > /proc/irq/default_smp_affinity
-#for pid in 1 $(pgrep -x rc.local); do
-# taskset -cp $s_task $pid || true
-#done
+### Roon Bridge
+if [ "$roon" = on ]; then
+ if [ "$roontoram" = on ]; then
+  cp -r /opt/RoonBridge /dev/shm/
+  systemctl start roonbridgetoram
+ else
+  systemctl start roonbridge
+ fi
+fi
 
-#for i in RoonBridge librespot networkaudiod; do
-# if [ "$procnr" -ge 2 ] && pidof -q $i; then
-#  taskset -acp 0-$procnr $(pidof $i) || true
-# fi
-#done
+### Airconnect & Spotify
+if [ "$upmpdcli" = on ] || [ "$aprenderer" = on ]; then
+ if [ "$airplay" = on ]; then
+  systemctl start shairport-sync
+ fi
+ if [ "$spotify" = on ]; then
+  systemctl start spotconnect_run
+ fi
+fi
 
-#for i in agetty mympd ttyd; do
-# if [ "$procnr" -ge 2 ] && pidof -q $i; then
-#  for j in $(pidof $i); do
-#   taskset -acp $s_task,$h_task,$o_task $j || true
-#  done
-# fi
-#done
+### Squeezelite
+[ "$sqzlite" = on ] && systemctl start sqzlite_run
+
+### Networkaudiod
+if [ "$naa" = on ]; then
+ if [ "$naatoram" = on ]; then
+  cp /usr/sbin/networkaudiod /dev/shm/
+  systemctl start networkaudiodtoram
+ else
+  systemctl start networkaudiod
+ fi
+fi
+
+### myMPD
+[ "$mympd" = on ] && systemctl start mymusicpd
 
 ### uhubctl
 uhubctl -l 2 -a 0 -p 1,3 || true
-
-if [ "$upnp" = on ]; then
- mpd_bg &
- upmpd_bg &
-/dev/shm/mpd /dev/shm/mpd.conf&>/dev/null 0</dev/null
-else
- [ "$mympd" = on ] && taskset -ac $s_task,$h_task,$o_task /dev/shm/mympd /dev/shm/mympd.conf&>/dev/null 0</dev/null&
-#pkill rc.local
-fi
 
 exit 0
