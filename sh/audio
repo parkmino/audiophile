@@ -8,10 +8,10 @@ usage () {
 }
 
 alsa_lib="/dev/shm/libasound.so.2"
-alsa_lib_orig="/etc/libasound.so.2.0.0.orig"
+alsa_lib_orig="/etc/libasound.so.2.0.0_1.2.15.3_devshm"
 alsa_lib_tweak="/etc/libasound.so.2.0.0_1.2.15.3"
 alsa_conf="/dev/shm/alsa.conf"
-alsa_conf_orig="/usr/share/alsa/alsa.conf"
+alsa_conf_orig="/dev/shm/alsa/alsa.conf"
 alsa_conf_tweak="/etc/alsa.conf.min"
 alsa_conf_dir="/usr/share/alsa"
 
@@ -42,13 +42,14 @@ case $1 in
   #fi
   [ ! -d /dev/shm/alsa ] && sudo mkdir /dev/shm/alsa
   sudo cp -R /usr/share/alsa.orig/* /dev/shm/alsa/
-  [ -d "$alsa_conf_dir" ] && sudo rm -rf "$alsa_conf_dir"
-  sudo ln -s /dev/shm/alsa/ /usr/share
+  #[ -d "$alsa_conf_dir" ] && sudo rm -rf "$alsa_conf_dir"
+  #sudo ln -s /dev/shm/alsa/ /usr/share
   [ -f "$alsa_conf" ] && sudo rm "$alsa_conf"
   if [ ! -e /dev/snd/timer ] && [ -e /sys/class/sound/timer ]; then
    sudo mknod /dev/snd/timer c 116 33
    sudo chmod 660 /dev/snd/timer
    sudo chown root:audio /dev/snd/timer
+   sudo setfacl -m u:parkmino:rw /dev/snd/timer
   fi ;;
  min|def|mix|plug)
    sudo cp $alsa_lib_tweak "$alsa_lib"

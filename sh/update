@@ -620,6 +620,9 @@ RASPIOS () {
    date=$(date -d $mdy +%F)
   printf "$date\t\t\t"
   days_diff
+  if [ "$days" -le 2 2>/dev/null ]; then
+   curl $curl_opt https://downloads.raspberrypi.com/raspios_lite_armhf/release_notes.txt | head -2 | tail -1 | sed 's/^.*\* /  /'
+  fi
  fi
 }
 
