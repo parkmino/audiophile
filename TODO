@@ -5,15 +5,13 @@ TODO list
    echo 4095 > /sys/class/rtc/rtc0/max_user_freq || true
    sysctl -w dev.hpet.max-user-freq=2147483647   || true # 2147483647
 
-   echo 55701 > /sys/devices/system/cpu/cpufreq/ondemand/sampling_rate || true
-   echo 4899076 | tee /sys/kernel/debug/sched/migration_cost_ns
-   echo 0   | tee /sys/kernel/debug/sched/tunable_scaling
-   echo 131 | tee /sys/module/usbcore/parameters/usbfs_memory_mb
-   echo -1  | tee /sys/module/usbcore/parameters/autosuspend
+   echo 55701   | tee /sys/devices/system/cpu/cpufreq/ondemand/sampling_rate	|| true
+   echo 4899076 | tee /sys/kernel/debug/sched/migration_cost_ns			|| true
+   echo 0       | tee /sys/kernel/debug/sched/tunable_scaling			|| true
+   echo 130     | tee /sys/module/usbcore/parameters/usbfs_memory_mb		|| true
+   echo -1      | tee /sys/module/usbcore/parameters/autosuspend		|| true
 
-   sysctl -w vm.max_map_count=672196
-   sysctl -w net.ipv4.tcp_rmem='4676 88360 3345833'
-   sysctl -w net.ipv4.tcp_wmem='4627 90006 3455813'
+   sysctl -p || true
 
 2. sudo nano /etc/sysctl.conf
 
@@ -21,16 +19,17 @@ TODO list
    #vm.dirty_background_ratio = 10
    #vm.page-cluster = 3
    #vm.panic_on_oom = 0
+   vm.stat_interval = 4
    vm.max_map_count = 672196
 
    kernel.timer_migration = 0
 
-   net.core.rmem_max = 7097305
-   net.core.wmem_max = 7097305
-   net.core.netdev_max_backlog = 3372
+   net.ipv4.tcp_rmem = 4674 88354 3345820
+   net.ipv4.tcp_wmem = 4621 89993 3455804
 
-   net.ipv4.tcp_rmem = 4676 88360 3345833
-   net.ipv4.tcp_wmem = 4627 90006 3455813
+   net.core.rmem_max = 7097290
+   net.core.wmem_max = 7097290
+   net.core.netdev_max_backlog = 3372
 
 3. Disable USB Autosuspend
 
@@ -41,8 +40,13 @@ TODO list
    $ head /sys/bus/usb/devices/*/idVendor
    $ head /sys/bus/usb/devices/*/power/control
 
-4. sudo nano /etc/mpd.conf.sav.input_cache
+4. sudo nano /etc/mpd.conf.sav
 
+   audio_output {
+   ...
+   #period_time "63177"   # "125000"
+   #buffer_time "252668"  # "500000"
+   }
    #input_cache {
    #size "487453298"
    #}
@@ -57,10 +61,13 @@ TODO list
 
 6. nano ~/.config/mpv/mpv.conf
 
+   alsa-mixer-device=none
    demuxer-max-bytes=80226804
    demuxer-max-bytes=80226819 # mpv 0.42
-   softvol=no
+   #softvol=no
    volume=100.0
+   #alsa-buffer-time=252671 # 100000
+   #alsa-periods=4
 
 7. Remove alsa library and folder
 

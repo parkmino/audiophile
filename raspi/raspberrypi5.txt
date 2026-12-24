@@ -78,27 +78,35 @@ Raspberry Pi OS(64-bit) with desktop
   https://apt.fruit.je/debian/bookworm/mpv/?C=M;O=D
 
   $ nano ~/.config/mpv/mpv.conf
-    audio-device=alsa
-    audio-exclusive=yes
-    alsa-ignore-chmap
-    audio-pitch-correction=no
-    gapless-audio=no
-    no-initial-audio-sync
-    replaygain-clip=no
-    volume-max=100.0
-    vo=gpu-next
-    hwdec=mmal-copy 
-    gpu-api=opengl
-    opengl-es=yes
-    opengl-glfinish=yes
-    no-terminal
-    #log-file=/dev/null
-    msg-level=all=no
-    sub-codepage=cp949
-    sub-font=KoreanCNML
-    sub-font-size=50
-    geometry=50%:50%
-    ytdl-format='bestvideo[width<=1920][height<=1080]+bestaudio/best[width<=1920][height<=1080]'
+	audio-device=alsa/hw:0,0
+	alsa-mixer-device=none
+	audio-exclusive=yes
+	alsa-ignore-chmap
+	audio-channels=auto
+	audio-pitch-correction=no
+	gapless-audio=no
+	initial-audio-sync=no
+	volume-max=100.0
+	volume-gain-max=0.0
+	volume-gain-min=0.0
+	cache=yes
+	demuxer-max-bytes=80226819
+	icc-cache=no
+	gpu-shader-cache=no
+	vo=gpu
+	gpu-api=opengl
+	opengl-es=yes
+	hwdec=drm
+	hwdec-codecs=hevc,av1,vp9
+	gpu-context=wayland
+	gpu-dumb-mode=yes
+	terminal=no
+	msg-level=all=no
+	sub-codepage=cp949
+	sub-font=KoreanCNML
+	sub-font-size=42
+	geometry=50%:50%
+	ytdl-format='bestvideo[width<=1920][height<=1080]+bestaudio/best[width<=1920][height<=1080]'
 
 6 Install Smplayer
 
@@ -288,6 +296,16 @@ https://ubuntu.com/download/raspberry-pi
 
    $ nano ~/.profile
      export NO_AT_BRIDGE=1
+
+5 xpad (Wayland)
+
+$ sudo nano /usr/share/applications/xpad.desktop
+Exec=/usr/bin/env GDK_BACKEND=x11 xpad
+
+6 gnome-mines (Wayland)
+
+$ sudo nano /usr/share/applications/xpad.desktop
+Exec=/usr/bin/env GSK_RENDERER=ngl /usr/games/gnome-mines --gapplication-service
 
 [Android]
 
