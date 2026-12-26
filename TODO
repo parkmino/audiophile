@@ -75,7 +75,8 @@ TODO list
 
      ls /usr/lib/arm-linux-gnueabihf/libasound* 1>/dev/null 2>&1 && rm /usr/lib/arm-linux-gnueabihf/libasound*
      [ -d "/usr/share/alsa/" ] && rm -rf /usr/share/alsa/
-     cp /etc/alsa.conf.min /dev/shm/alsa.conf
+
+     #rm -rf /dev/timer
 
 8. Adjtimex (Not for rpi)
 
