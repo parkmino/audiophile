@@ -16,7 +16,14 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 	$ sudo raspi-config
 		3 Interface Options > P2 SSH
 
-	$ sudo rpi-imager # Ctrl+Shift+X
+	  mount microSD
+	$ BOOT_DIR="/run/media/$USER/bootfs"
+	$ touch "$BOOT_DIR/ssh"
+	$ echo "pi:$(echo 'raspberry' | openssl passwd -6 -stdin)" > "$BOOT_DIR/userconf.txt"
+	$ sync
+	  mount microSD
+
+	#$ rpi-imager # Ctrl+Shift+X
 
 	$ export ip="192.168.x.x"
 	$ ssh-keygen -f "/home/parkmino/.ssh/known_hosts" -R $ip
@@ -25,9 +32,8 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 
 1. Update & upgrade
 
-	$ sudo apt-get update
-	$#apt-key list
-	$#apt-key export 90FDDD2E | sudo gpg --dearmour -o /etc/apt/trusted.gpg.d/raspbian-dists-bookworm.gpg
+	$ echo "pi ALL=(ALL:ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/pi-nopasswd
+
 	$ sudo apt-get update
 	$ sudo apt-get upgrade
 	$ sudo apt-get dist-upgrade
@@ -48,12 +54,13 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 	$ scp -r /home/parkmino/Downloads/raspi/arm64/copy/* pi@$ip:/home/pi/copy/
 
 	$ sudo apt-get install bc uhubctl fbterm fonts-naver-d2coding # ntpdate python3-pycryptodome
-	$ echo "font-size=15" > ~/.fbtermrc ; cat ~/.fbtermrc
+	$ echo -e "font-size=17\nfont-width=10\nfont-height=20" > ~/.fbtermrc ; cat ~/.fbtermrc
 
 2. Configuration file
 
 	$ sudo nano /boot/firmware/config.txt
 		#dtparam=audio=on
+		camera_auto_detect=0
 		dtoverlay=vc4-fkms-v3d,noaudio
 		#max_framebuffers=2
 
@@ -83,6 +90,7 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 		gpu_mem=16
 		disable_splash=1
 		dtoverlay=disable-bt
+		#dtoverlay=disable-wifi
 		dtparam=act_led_trigger=none
 		dtparam=act_led_activelow=off
 
@@ -120,13 +128,14 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 		#blacklist 8021q
 		blacklist bcm2835_codec
 		blacklist bcm2835_isp
+		blacklist bcm2835_mmal_vchiq
 		blacklist bcm2835_v4l2
 		blacklist brcmfmac
 		blacklist ip_tables
 		blacklist raspberrypi_hwmon
 		blacklist snd_bcm2835
-		blacklist uio
-		blacklist uio-pdrv-genirq
+		#blacklist uio
+		#blacklist uio_pdrv_genirq
 		blacklist vc_sm_cma
 		blacklist x_tables
 		#blacklist bcm2835_gpiomem
@@ -142,16 +151,21 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 6. Disable services
 
 	$ systemctl list-unit-files -t service | awk '$2~/enabled/'
-	$ sudo systemctl disable cron triggerhappy avahi-daemon hciuart bluetooth ModemManager systemd-zram-setup@zram0.service # bthelper@hci0 getty@tty1 rng-tools systemd-resolved resolvconf dbus.service dbus.socket rsyslog systemd-timesyncd
-	$ sudo systemctl mask systemd-journald.service systemd-journald.socket systemd-journald-audit.socket systemd-journald-dev-log.socket systemd-journal-flush systemd-logind systemd-zram-setup@zram0.service # systemd-journald-audit.service
+	$ sudo systemctl disable cron avahi-daemon bluetooth ModemManager serial-getty@ttyAMA0.service systemd-zram-setup@zram0.service udisks2.service # bthelper@hci0 getty@tty1 rng-tools systemd-resolved resolvconf dbus.service dbus.socket rsyslog systemd-timesyncd
+	$ sudo systemctl --global disable mpris-proxy.service
+	$ sudo systemctl mask serial-getty@ttyAMA0.service systemd-journald.service systemd-journald.socket systemd-journald-audit.socket systemd-journald-dev-log.socket systemd-journal-flush systemd-zram-setup@zram0.service # systemd-journald-audit.service systemd-logind
 
-	$ sudo apt-get install ifupdown isc-dhcp-client # net-tools
+	$ sudo apt-get install ifupdown isc-dhcp-client net-tools
 	$ sudo nano /etc/network/interfaces
 		auto lo
 		iface lo inet loopback
 
 		auto eth0
 		iface eth0 inet dhcp
+		#iface eth0 inet static
+		#netmask 255.255.255.0
+		#address 192.168.0.x
+		#gateway 192.168.0.1
 
 		#auto wlan0
 		#iface wlan0 inet dhcp
@@ -186,17 +200,18 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 	$ sudo systemctl start musicpd
 	$ chrt -aop $(pidof mpd)
 
-8. YouTube & Internet Radio & TTS (Text to Speech)
-
-	$#sudo curl -L https://yt-dl.org/downloads/latest/youtube-dl -o /usr/local/bin/youtube-dl
-	$#sudo chmod 755 /usr/local/bin/youtube-dl
-	$ sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
-	$ sudo chmod a+rx /usr/local/bin/yt-dlp
 	$ sudo mv copy/{kr2mpd,ut2mpd,tts2mpd} /usr/bin/ # sbs_dec.py
 	$ sudo mv copy/internet\ radio.m3u /var/lib/mpd/playlists/
 	$ sudo mkdir /var/lib/mpd/music/webradio
 	$ sudo mv copy/*.pls /var/lib/mpd/music/webradio
 	$ mpc update
+
+8. YouTube & Internet Radio & TTS (Text to Speech)
+
+	$#sudo curl -L https://yt-dl.org/downloads/latest/youtube-dl -o /usr/local/bin/youtube-dl
+	$#sudo chmod 755 /usr/local/bin/youtube-dl
+	$ sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+	$ sudo chmod 755 /usr/local/bin/yt-dlp
 
 9. Upmpdcli
 
@@ -235,15 +250,15 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 	$ sudo   ./roonbridge-installer-linuxarmv8.sh
 
 	$ cat /opt/RoonBridge/VERSION
-		100801125
-		1.8 (build 1125) stable
-		stable
+		207101683
+		2.71 (build 1683) production
+		production
 	$ sudo nano /etc/systemd/system/roonbridge.service
 		StandardOutput=null
 		#StandardError=null
 		#ExecStart=/opt/RoonBridge/start.sh
 		ExecStart=/opt/RoonBridge/Bridge/RoonBridge
-	$ sudo nano /opt/RoonBridge/Bridge/RoonBridge
+	#$ sudo nano /opt/RoonBridge/Bridge/RoonBridge
 		#exec /bin/bash -c "exec -a $SCRIPT \"$MONO_DIR/bin/mono-sgen\" --debug --gc=sgen --server $SCRIPT.exe $@"
 		exec /bin/bash -c "exec -a $SCRIPT \"$MONO_DIR/bin/mono-sgen\" --gc=sgen --server $SCRIPT.exe $@"
 		#exec "$MONO_DIR/bin/mono-sgen" --debug --gc=sgen --server $SCRIPT.exe "$@"
@@ -259,9 +274,9 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 	$ sudo strip --strip-debug /opt/RoonBridge/Bridge/processreaper
 	$ ls -al /opt/RoonBridge/Bridge/processreaper
 
-	$ find /opt/RoonBridge/ -name *.so -exec ls -al {} \;
-	$ find /opt/RoonBridge/ -name *.so -exec sudo chmod -x {} \; -exec sudo strip --strip-debug {} \;
-	$ find /opt/RoonBridge/ -name *.so -exec ls -al {} \;
+	#$ find /opt/RoonBridge/ -name *.so -exec ls -al {} \;
+	#$ find /opt/RoonBridge/ -name *.so -exec sudo chmod -x {} \; -exec sudo strip --strip-debug {} \;
+	#$ find /opt/RoonBridge/ -name *.so -exec ls -al {} \;
 
 	$ rm roonbridge-installer*
 	$ sudo mv copy/roonup /usr/bin/
@@ -333,12 +348,14 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 	https://github.com/philippe44/SpotConnect
 
 	$ mv copy/spotupnp-linux-aarch64-static ./
+	$ chmod 755 spotupnp-linux-aarch64-static
 
 15. AirConnect
 
 	https://github.com/philippe44/AirConnect
 
 	$ mv copy/airupnp-linux-aarch64-static ./
+	$ chmod 755 airupnp-linux-aarch64-static
 
 16. Shairport-sync (Not in use)
 
@@ -364,8 +381,8 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 	$ sudo systemctl disable avahi-daemon shairport-sync
 
 17. HQPlayer NAA
-	$ wget --no-check-certificate https://www.signalyst.eu/bins/naa/linux/noble/networkaudiod_5.1.5-67_arm64.deb # https://www.signalyst.eu/bins/naa/linux/bookworm/networkaudiod_5.1.5-67_arm64.deb
-	$ sudo dpkg -i networkaudiod*.deb
+	$ wget --no-check-certificate https://www.signalyst.eu/bins/naa/linux/trixie/networkaudiod_6.2.0-73_arm64.deb
+	$ sudo apt install networkaudiod*.deb
 	$ sudo systemctl disable networkaudiod
 	$ sudo cp /lib/systemd/system/networkaudiod.service /lib/systemd/system/networkaudiodtoram.service
 	$ sudo nano /lib/systemd/system/networkaudiodtoram.service
@@ -390,21 +407,23 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 	https://github.com/ralph-irving/squeezelite
 	https://sourceforge.net/projects/lmsclients/files/squeezelite/linux/
 
-	$#sudo apt-get install squeezelite
-	$#sudo sed -i '/SL_SOUNDCARD/s/^#*//; /SL_SOUNDCARD/s/".*"/"pcm.hw"/' /etc/default/squeezelite
+	#$ sudo apt-get install squeezelite
+	#$ sudo sed -i '/SL_SOUNDCARD/s/^#*//; /SL_SOUNDCARD/s/".*"/"pcm.hw"/' /etc/default/squeezelite
 
 	$ mv copy/squeezelite ./
+	$ chmod 755 squeezelite
 
 19. myMPD
 
 	https://github.com/jcorporation/myMPD
 
-	$ sudo apt-get install lrzsz liblua5.4-0 jq # libc6 libid3tag0 libflac12 libmediainfo0v5 openssl
+	$ sudo apt-get install lrzsz jq
+	#$ sudo apt-get install liblua5.4-0 libutf8proc3 # libc6 libid3tag0 libflac12 libmediainfo0v5 openssl
 
 	$#curl -s https://download.opensuse.org/repositories/home:/jcorporation/Debian_13/arm64/ | grep -o 'mympd_[0-9.-]*_armhf.deb' | head -1 | wget "https://download.opensuse.org/repositories/home:/jcorporation/Debian_13/arm64/$(cat -)"
 	$#sudo dpkg -i mympd*.deb
 	
-	$ sudo dpkg -i copy/mympd*.deb
+	$ sudo apt install ~/copy/mympd_27*.deb
 
 	$#sudo mv /lib/systemd/system/mympd.service /lib/systemd/system/mympd.service.orig
 	$#sudo cp /lib/systemd/user/mympd.service /lib/systemd/system/mympd.service
@@ -439,6 +458,7 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 		MPD 연결 > MPD 호스트 127.0.0.1, 음원 디렉터리 > 지정 /var/lib/mpd/music
 		설정 > 외관 > 아래 > 연주 관리 > 잠시 멈춤과 정지
 		스크립트 가져오기 > Radiobrowser, yt-dlp
+		https://github.com/jcorporation/mympd-scripts
 
 		KBS 클래식 FM, KBS 쿨 FM, MBC FM4U, MBC 표준 FM, SBS 파워 FM, SBS 러브 FM
 		Radiobrowser, radio, #28a745, Radiobrowser (Lua 스크립트)
@@ -452,7 +472,7 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 20. ttyd
 
 	$ wget "https://github.com/tsl0922/ttyd/releases/download/$(curl -s "https://github.com/tsl0922/ttyd/tags" | grep -m1 'releases/tag/' | cut -d\/ -f6 | cut -d\" -f1)/ttyd.aarch64" -P ~/
-	$ chmod +x ~/ttyd.aarch64
+	$ chmod 755 ~/ttyd.aarch64
 	$ sudo mv ~/ttyd.aarch64 /usr/bin/ttyd
 	
 	$#sudo mv copy/ttyd /usr/bin/
@@ -485,7 +505,7 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 
 	https://sourceforge.net/projects/minidlna/
 
-	$ sudo apt-get install minidlna
+	$ sudo apt install minidlna
 	$ sudo nano /etc/minidlna.conf
 	  media_dir=/mnt
 	  log_level=off
@@ -520,10 +540,10 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 	  http://rpi_ip:7779
 
 		Playback mode	   (O) Standard
-		Preload buffer     [108812]
+		Preload buffer     [108813]
 		Gapless mode       [ ]
-		ALSA Period frames [3746]
-		ALSA Buffer frames [14954]
+		ALSA Period frames [3748]
+		ALSA Buffer frames [14958]
 		DSP                [original]
 				   [ ] Multi-thread mode
 		System		   [V] Lock memory
@@ -544,13 +564,18 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 	$ sudo apt-get install libasound2-dev libflac-dev libogg-dev
 	$ export CFLAGS="-O2" ; export CXXFLAGS="-O2" ; export CPPFLAGS="-O2"
 
-	$ wget http://deb.debian.org/debian/pool/main/a/alsa-lib/alsa-lib_1.2.14.orig.tar.bz2
-	$ tar xjf alsa-lib_1.2.14.orig.tar.bz2
-	$ wget http://deb.debian.org/debian/pool/main/a/alsa-lib/alsa-lib_1.2.14-1.debian.tar.xz
-	$ tar xvf alsa-lib_1.2.14-1.debian.tar.xz
-	$ cp debian/patches/* alsa-lib-1.2.14/
+	#$ wget http://deb.debian.org/debian/pool/main/a/alsa-lib/alsa-lib_1.2.15.3.orig.tar.bz2
+	#$ tar xvjf alsa-lib_1.2.15.3.orig.tar.bz2
+	#$ wget http://deb.debian.org/debian/pool/main/a/alsa-lib/alsa-lib_1.2.15.3-1.debian.tar.xz
+	#$ tar xvf alsa-lib_1.2.15.3-1.debian.tar.xz
+	$ wget http://archive.ubuntu.com/ubuntu/pool/main/a/alsa-lib/alsa-lib_1.2.15.3.orig.tar.bz2
+	$ tar xvjf alsa-lib_1.2.15.3.orig.tar.bz2
+	#$ wget http://archive.ubuntu.com/ubuntu/pool/main/a/alsa-lib/alsa-lib_1.2.15.3-1ubuntu1.1.debian.tar.xz
+	$ wget https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/alsa-lib/1.2.15.3-1ubuntu1.1/alsa-lib_1.2.15.3-1ubuntu1.1.debian.tar.xz
+	$ tar xvf alsa-lib_1.2.15.3-1ubuntu1.1.debian.tar.xz
+	$ cp debian/patches/* alsa-lib-1.2.15.3/
 	$ rm -rf debian/
-	$ cd alsa-lib-1.2.14/
+	$ cd alsa-lib-1.2.15.3/
 	$ for i in *.patch; do patch -p1 < $i; done
 	$ ./configure --disable-largefile --disable-aload --disable-mixer --disable-rawmidi --disable-hwdep --disable-seq --disable-ucm --disable-topology --disable-old-symbols --disable-python --with-pcm-plugins=hw --with-configdir=/dev/shm --with-debug=no # --disable-thread-safety --disable-alisp
 	$ make
@@ -611,6 +636,12 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 
 26. Tweak ALSA
 
+	$ lsmod | grep timer
+	$ sudo modprobe snd-hrtimer
+	$ lsmod | grep timer
+	$ lsmod | grep timer
+	$ echo "snd-hrtimer" | sudo tee /etc/modules-load.d/snd-hrtimer.conf
+
 	$ ls -al /usr/lib/aarch64-linux-gnu/libasound*
 	$ sudo mv /usr/lib/aarch64-linux-gnu/libasound.so.2.0.0 /etc/libasound.so.2.0.0.orig
 	$ sudo mv copy/libasound.so.2.0.0.*  /etc/
@@ -619,14 +650,13 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 	##ln -sf /etc/libasound.so.2.0.0.orig /usr/lib/aarch64-linux-gnu/libasound.so
 	$ sudo cp /etc/libasound.so.2.0.0.min.dev.shm /dev/shm/libasound.so.2
 
-	$ sudo mv /usr/share/alsa /usr/share/alsa.orig
+	$ sudo cp /usr/share/alsa/alsa.conf /etc/alsa.conf.orig
+	$ sudo rm -rf /usr/share/alsa
 	$ sudo systemctl mask alsa-store.service
 	$ sudo systemctl mask alsa-restore.service
 	$#sudo nano /lib/modprobe.d/aliases.conf
 		#options snd-usb-audio index=-2
-	$ sudo mkdir /usr/share/alsa
-	$#sudo cp /usr/share/alsa.orig/alsa.conf /usr/share/alsa/alsa.conf.orig
-	$ sudo mv copy/alsa.conf.{min,mix,plug} /usr/share/alsa/
+	$ sudo mv copy/alsa.conf.{min,def,mix,plug} /etc/ 
 
 27. Tweak decoder libraries
 
@@ -645,21 +675,30 @@ UPnP/DLNA Audio Render for Raspberry Pi for arm64
 	$ sudo ldconfig
 	$ ls -al /usr/lib/aarch64-linux-gnu/lib{asound.so.*,audiofile.so.*,FLAC.so.*}
 
+	$ sudo systemctl restart musicpd.service
+	$ mpc
+	$ sudo cp /etc/libasound.so.2.0.0.mix.dev.shm /dev/shm/libasound.so.2
+	$ sudo systemctl restart musicpd.service
+	$ mpc
+	$ sudo cp /etc/libasound.so.2.0.0.mix.dev.shm /etc/libasound.so.2.0.0.min.dev.shm
+	$ ls -al /etc/libasound.so.2.0.0.*
+
 28. Edit /etc/rc.local
 
 	https://github.com/dumpsite/lan951x-led-ctl
 
-	$ sudo apt-get install libusb-1.0-0-dev libusb-0.1-4
+	$ sudo apt install libusb-1.0-0-dev libusb-0.1-4
 	$ mv copy/lan951x-led-ctl copy/llctl ./
+	$ chmod 755 lan951x-led-ctl llctl
 	$ sudo mv copy/*.service /lib/systemd/system/
 	$ sudo systemctl daemon-reload
 	$ sudo nano /etc/rc.local
-	$ sudo chmod +x /etc/rc.local
+	$ sudo chmod 755 /etc/rc.local
 
 29. Sysctl Configuration
 
 	$ sudo mv copy/sysctl.conf /etc/sysctl.conf
-	$ sudo sysctl -p /etc/sysctl.conf
+	$ sudo sysctl -p
 
 30. Tweak dt-blob.bin
 
