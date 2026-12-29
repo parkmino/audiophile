@@ -155,6 +155,19 @@ UPnP/DLNA Audio Render for Raspberry Pi for armhf
 	$ sudo systemctl --global disable mpris-proxy.service
 	$ sudo systemctl mask serial-getty@ttyAMA0.service systemd-journald.service systemd-journald.socket systemd-journald-audit.socket systemd-journald-dev-log.socket systemd-journal-flush systemd-zram-setup@zram0.service # systemd-journald-audit.service systemd-logind
 
+	$ sudo systemctl stop apt-daily.timer    apt-daily-upgrade.timer
+	$ sudo systemctl disable apt-daily.timer apt-daily-upgrade.timer
+	$ sudo systemctl mask apt-daily.service  apt-daily-upgrade.service
+
+	$ sudo tee /etc/apt/apt.conf.d/99disable-auto-update << 'EOF'
+APT::Periodic::Update-Package-Lists "0";
+APT::Periodic::Download-Upgradeable-Packages "0";
+APT::Periodic::AutocleanInterval "0";
+APT::Periodic::Unattended-Upgrade "0";
+EOF
+
+	$ sudo apt purge unattended-upgrades
+
 	$ sudo apt-get install ifupdown isc-dhcp-client net-tools
 	$ sudo nano /etc/network/interfaces
 		auto lo
@@ -213,29 +226,31 @@ UPnP/DLNA Audio Render for Raspberry Pi for armhf
 
 9. Upmpdcli
 
-	$#wget https://www.lesbonscomptes.com/pages/lesbonscomptes.gpg https://www.lesbonscomptes.com/upmpdcli/pages/upmpdcli-rbookworm.list
-	$#sudo mv lesbonscomptes.gpg /usr/share/keyrings/
-	$#sudo mv upmpdcli-rbookworm.list /etc/apt/sources.list.d/
-	$#sudo apt-get update
-	$#sudo apt-get install upmpdcli
+	#$ wget https://www.lesbonscomptes.com/pages/lesbonscomptes.gpg https://www.lesbonscomptes.com/upmpdcli/pages/upmpdcli-rbookworm.list
+	#$ sudo mv lesbonscomptes.gpg /usr/share/keyrings/
+	#$ sudo mv upmpdcli-rbookworm.list /etc/apt/sources.list.d/
+	#$ sudo apt-get update
+	#$ sudo apt-get install upmpdcli
 
-	$#sudo apt-get install libmpdclient2 libexpat1 libcurl4 python3 python3-requests
-	$ sudo apt-get install libjsoncpp26 libmicrohttpd12t64
-	$ sudo dpkg -i copy/upmpdcli/lib*upnp*.deb copy/upmpdcli/upmpdcli_*.deb
+	#$ sudo apt-get install libmpdclient2 libexpat1 libcurl4 python3 python3-requests
+	#$ sudo apt-get install libjsoncpp26 libmicrohttpd12t64
+
+	$ sudo apt install ~/copy/upmpdcli/lib*upnp*.deb ~/copy/upmpdcli/upmpdcli_*.deb
 
 	$ sudo mv copy/icon.png /usr/share/upmpdcli/
-	$ sudo sed -i '/checkcontentformat =/s/^#//; /checkcontentformat =/s/= .*/= 0/' /etc/upmpdcli.conf
-	$#sudo sed -i '/radiolist/s/^/#/' /etc/upmpdcli.conf
-	$ sudo sed -i '/tidalaudioquality =/s/^#//; /tidalaudioquality =/s/= .*/= LOSSLESS/' /etc/upmpdcli.conf
-	$ grep -e checkcontentformat -e tidalaudioquality -e radiolist /etc/upmpdcli.conf
+
+	#$ sudo sed -i '/checkcontentformat =/s/^#//; /checkcontentformat =/s/= .*/= 0/' /etc/upmpdcli.conf
+	#$ sudo sed -i '/radiolist/s/^/#/' /etc/upmpdcli.conf
+	#$ sudo sed -i '/tidalaudioquality =/s/^#//; /tidalaudioquality =/s/= .*/= LOSSLESS/' /etc/upmpdcli.conf
+	#$ grep -e checkcontentformat -e tidalaudioquality -e radiolist /etc/upmpdcli.conf
 		checkcontentformat = 0
 		#radiolist = /usr/share/upmpdcli/radio_scripts/radiolist.conf
 		tidalaudioquality = LOSSLESS
-	$ sudo systemctl disable upmpdcli.service
-	$#sudo nano /etc/upmpdcli.conf
+	#$ sudo nano /etc/upmpdcli.conf
 	  ...
 
 	$ sudo nano /usr/share/upmpdcli/radio_scripts/radiolist.conf
+	$ sudo systemctl disable upmpdcli.service
 
 10. Roon Bridge
 
@@ -712,7 +727,7 @@ UPnP/DLNA Audio Render for Raspberry Pi for armhf
 	$ sudo mv copy/{audio-config,audioconf,consf} /usr/bin/
 	$ sudo mv copy/audio.conf /etc/default/
 	$ echo "* Mino's UPnP Audio Renderer for Raspberry Pi $(date +"%y.%m")" | sudo tee /etc/release
-	$ sudo chmod 744 /etc/release
+	$ sudo chmod 644 /etc/release
 	$ audio-config
 	$ audioconf
 
@@ -802,11 +817,11 @@ UPnP/DLNA Audio Render for Raspberry Pi for armhf
 	$ grep ssh= /etc/default/audio.conf
 
 	$#sudo ntpdate pool.ntp.org
-	$ sudo apt-get update
-	$ sudo apt-get upgrade
-	$ sudo apt-get dist-upgrade
-	$ sudo apt-get autoremove
-	$ sudo apt-get clean ; sudo apt-get autoclean ; sudo apt-get distclean
+	$ sudo apt update
+	$ sudo apt upgrade
+	$ sudo apt dist-upgrade
+	$ sudo apt autoremove
+	$ sudo apt clean ; sudo apt autoclean ; sudo apt distclean
 	$ df
 
 	$#sudo youtube-dl --update
@@ -822,6 +837,7 @@ UPnP/DLNA Audio Render for Raspberry Pi for armhf
 
 	$ sudo fdisk -l
 	$ sudo umount /dev/sdc?
+	$ cd ~/Downloads
 	$ sudo dd bs=4M status=progress if=/dev/sdc of=raspi_audio_renderer_armhf_$(date +"%y.%m").img
 	$ sync
 	$ zip -dd raspi_audio_renderer_armhf_$(date +"%y.%m").zip raspi_audio_renderer_armhf_$(date +"%y.%m").img
